@@ -133,14 +133,14 @@ class SafeTinkerCommand extends TinkerCommand
             return true;
         }, false, report: false);
 
-        // This fails if the connection was lost. The database has then already undone the changes itself.
+        // This fails if the connection was lost or the transaction already ended. Disconnecting then undoes the rest.
         rescue(function () use ($connection, $pdo) {
             $connection->rollBack(0);
 
             if ($connection instanceof MySqlConnection) {
                 $pdo->exec('SET autocommit = 1');
             }
-        }, report: false);
+        }, fn () => $connection->disconnect(), report: false);
 
         return $wasOpen;
     }
