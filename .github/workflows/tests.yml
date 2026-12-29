@@ -1,0 +1,92 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.3', '8.4']
+        laravel: ['12.0', '13.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, sqlite3, fileinfo
+          coverage: none
+      - run: composer update --no-interaction --no-progress --with "laravel/framework:^${{ matrix.laravel }}"
+      - run: vendor/bin/phpunit
+
+  databases:
+    runs-on: ubuntu-latest
+    env:
+      SQL_SERVER_PASSWORD: Test-${{ github.run_id }}
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-retries=20
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: test
+        ports: ['3307:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd=pg_isready --health-interval=5s --health-retries=20
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Test-${{ github.run_id }}
+        ports: ['1433:1433']
+        options: --health-cmd="/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Test-${{ github.run_id }} -Q 'SELECT 1'" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, pdo_sqlsrv
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - name: MySQL
+        if: always()
+        run: vendor/bin/phpunit
+        env:
+          DB_CONNECTION: mysql
+          DB_URL: mysql://root@127.0.0.1:3306/test
+      - name: MariaDB
+        if: always()
+        run: vendor/bin/phpunit
+        env:
+          DB_CONNECTION: mariadb
+          DB_URL: mariadb://root@127.0.0.1:3307/test
+      - name: PostgreSQL
+        if: always()
+        run: vendor/bin/phpunit
+        env:
+          DB_CONNECTION: pgsql
+          DB_URL: pgsql://postgres@127.0.0.1:5432/test
+      - name: SQL Server
+        if: always()
+        run: vendor/bin/phpunit
+        env:
+          DB_CONNECTION: sqlsrv
+          DB_URL: sqlsrv://sa:${{ env.SQL_SERVER_PASSWORD }}@127.0.0.1:1433/master?trust_server_certificate=true
