@@ -1,0 +1,31 @@
+{
+    "name": "mohamedlaminetbal/tinker-safe",
+    "description": "Laravel Tinker that undoes all database changes when you exit.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^12.0 || ^13.0",
+        "laravel/tinker": "^2.10.1 || ^3.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0 || ^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "MohamedLamineTbal\\TinkerSafe\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MohamedLamineTbal\\TinkerSafe\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "MohamedLamineTbal\\TinkerSafe\\TinkerSafeServiceProvider"
+            ]
+        }
+    }
+}

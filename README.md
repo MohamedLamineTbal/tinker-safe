@@ -1,0 +1,72 @@
+# Tinker Safe
+
+Laravel Tinker that undoes all database changes when you exit.
+
+Use it to try something on real data, such as deleting old records, without keeping the result.
+
+## Install
+
+You need PHP 8.3 or newer and Laravel 12 or 13.
+
+```bash
+composer require mohamedlaminetbal/tinker-safe
+```
+
+There is nothing to set up. Without `--dev`, it also works on your live site.
+
+## Use
+
+```bash
+php artisan tinker:safe
+```
+
+This opens Laravel's own Tinker. Your changes look real until you exit, then they are undone:
+
+```
+INFO  Safe mode is on. Your database changes will be undone when you exit.
+
+> User::query()->delete();
+= 3
+
+> User::count();
+= 0
+
+> exit
+
+INFO  Safe mode is off. Your database changes were undone.
+```
+
+- It works with every database connection your app uses, and with `--execute`.
+- Code that uses `DB::transaction()` works, and is undone too.
+- `DB::commit()` is blocked, because it would save your changes for good.
+- `php artisan tinker` still works as before and saves your changes.
+
+## What it cannot undo
+
+Only database changes are undone. These are not:
+
+- Sent emails, files and calls to other services.
+- Queued jobs and cache, unless your app keeps them in the database.
+- Table changes on MySQL and MariaDB, such as adding a column. They are saved at once, together with every change you
+  made before them.
+- Changes saved by a raw SQL `COMMIT`, and the changes you make after it on SQLite and PostgreSQL.
+
+In the last two cases, you get an error on exit that says some changes may be saved for good.
+
+## On a live site
+
+Records you change stay locked until you exit, so your customers' actions on them can wait or fail. On SQLite, nobody
+else can save anything until you exit. Keep it short.
+
+## Known limits
+
+- On PostgreSQL, a failed query blocks the queries after it. Run `DB::rollBack()` to continue. This undoes your changes
+  so far, and safe mode stays on.
+- Jobs, events and other code that wait for the transaction to be saved never run.
+- A PHP fatal error or `dd()` closes Tinker. Your changes are still undone.
+- If you press Ctrl+C while Tinker waits for you to type, your changes are undone but you don't get the message.
+- It is tested with SQLite, MySQL 8.4 and PostgreSQL 16. MariaDB and SQL Server are not tested yet.
+
+## License
+
+[MIT](LICENSE)
