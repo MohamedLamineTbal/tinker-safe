@@ -65,7 +65,8 @@ else can save anything until you exit. Keep it short.
 - Jobs, events and other code that wait for the transaction to be saved never run.
 - A PHP fatal error or `dd()` closes Tinker. Your changes are still undone.
 - If you press Ctrl+C while Tinker waits for you to type, your changes are undone but you don't get the message.
-- It is tested with SQLite, MySQL 8.4 and PostgreSQL 16. MariaDB and SQL Server are not tested yet.
+- It is tested with SQLite, MySQL 8.4, MariaDB 11.8 and PostgreSQL 16. On Windows, it is only tested with SQLite, and not
+  by typing in Tinker. SQL Server and a real live site are not tested yet.
 
 ## License
 
