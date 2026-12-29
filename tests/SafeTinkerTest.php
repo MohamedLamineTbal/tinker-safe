@@ -45,6 +45,9 @@ class SafeTinkerTest extends TestCase
     protected function tearDown(): void
     {
         Schema::dropIfExists('users');
+
+        // Windows can't delete a file that is still open.
+        DB::purge('second');
         unlink($this->secondDatabase);
 
         parent::tearDown();
