@@ -1,6 +1,6 @@
 {
     "name": "mohamedlaminetbal/tinker-safe",
-    "description": "Laravel Tinker that undoes all database changes when you exit.",
+    "description": "Tinker Safe is a Laravel package. It adds the command php artisan tinker:safe, which opens Tinker and undoes your database changes when you exit.",
     "type": "library",
     "license": "MIT",
     "require": {

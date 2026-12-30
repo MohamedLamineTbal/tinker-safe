@@ -1,6 +1,7 @@
 # Tinker Safe
 
-Laravel Tinker that undoes all database changes when you exit.
+Tinker Safe is a Laravel package. It adds the command `php artisan tinker:safe`, which opens Tinker and undoes your
+database changes when you exit.
 
 Use it to try something on real data, such as deleting old records, without keeping the result.
 
