@@ -92,6 +92,9 @@ class SafeTinkerCommand extends TinkerCommand
 
             // If something still ends the transaction early, the next query then starts a new one.
             $connection->getPdo()->exec('SET autocommit = 0');
+
+            // MySQL then only keeps the records you change locked, not every record it searched. It lasts for one transaction.
+            $connection->getPdo()->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         }
 
         $connection->beginTransaction();

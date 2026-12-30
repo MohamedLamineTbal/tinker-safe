@@ -56,13 +56,17 @@ In the last case, you get an error on exit that says some changes may be saved f
 
 ## On a live site
 
-Records you change stay locked until you exit, so your customers' actions on them can wait or fail. On SQLite, nobody
-else can save anything until you exit. Keep it short.
+Records you change stay locked until you exit, so other people's changes to them wait, and can fail. If your app searches
+a table without an index, its changes to other records can wait too. On SQLite, nobody else can save anything until you
+exit.
+
+Change as little as possible and exit within seconds. For anything bigger, use a copy of your database.
 
 ## Known limits
 
 - On PostgreSQL, a failed query blocks the queries after it. Run `DB::rollBack()` to continue. This undoes your changes
   so far, and safe mode stays on.
+- On MySQL and MariaDB, all changes are refused with an error if the server's `binlog_format` is `STATEMENT`.
 - Jobs, events and other code that wait for the transaction to be saved never run.
 - A PHP fatal error or `dd()` closes Tinker. Your changes are still undone.
 - If you press Ctrl+C while Tinker waits for you to type, your changes are undone but you don't get the message.

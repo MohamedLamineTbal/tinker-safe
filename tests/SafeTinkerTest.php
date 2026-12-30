@@ -188,6 +188,20 @@ class SafeTinkerTest extends TestCase
         $this->assertUsers(2);
     }
 
+    public function test_others_can_change_the_records_that_were_only_searched_on_mysql(): void
+    {
+        $this->skipUnlessMySql();
+
+        // The "+ 0" makes MySQL search the whole table instead of using the index.
+        $output = $this->tinkerSafe("DB::table('users')->whereRaw('id + 0 = 1')->delete();".
+            "config(['database.connections.visitor' => DB::connection()->getConfig()]);".
+            "DB::connection('visitor')->statement('SET innodb_lock_wait_timeout = 1');".
+            "echo 'changed by visitor: '.DB::connection('visitor')->table('users')->where('id', 2)->delete();");
+
+        $this->assertStringContainsString('changed by visitor: 1', $output);
+        $this->assertUsers(3);
+    }
+
     public function test_normal_tinker_still_saves_changes(): void
     {
         $this->tinkerSafe("DB::table('users')->where('id', 1)->delete();");
