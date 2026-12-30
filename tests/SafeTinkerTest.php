@@ -10,6 +10,7 @@ use Laravel\Tinker\TinkerServiceProvider;
 use MohamedLamineTbal\TinkerSafe\SafeTinkerCommand;
 use MohamedLamineTbal\TinkerSafe\TinkerSafeServiceProvider;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psy\Configuration;
 
 class SafeTinkerTest extends TestCase
@@ -141,14 +142,46 @@ class SafeTinkerTest extends TestCase
         $this->assertUsers(0, 'second');
     }
 
-    public function test_a_table_change_on_mysql_only_saves_the_changes_before_it(): void
+    public function test_truncate_never_empties_a_table_for_good(): void
     {
-        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'])) {
-            $this->markTestSkipped('Only MySQL and MariaDB save everything when a table is changed.');
-        }
+        $output = $this->tinkerSafe("DB::table('users')->where('id', 1)->delete(); DB::table('users')->truncate();");
 
-        $output = $this->tinkerSafe("DB::table('users')->where('id', 1)->delete();".
-            "Schema::table('users', fn (\$table) => \$table->string('name')->nullable());".
+        $this->assertStringContainsString('Your database changes were undone', $output);
+        $this->assertUsers(3);
+    }
+
+    #[TestWith(["DB::table('users')->truncate();"])]
+    #[TestWith(["Schema::table('users', fn (\$table) => \$table->string('name')->nullable());"])]
+    #[TestWith(["Schema::create('posts', fn (\$table) => \$table->id());"])]
+    #[TestWith(["Schema::drop('users');"])]
+    #[TestWith(["Schema::rename('users', 'people');"])]
+    public function test_mysql_commands_that_are_saved_at_once_are_blocked(string $code): void
+    {
+        $this->skipUnlessMySql();
+
+        $output = $this->tinkerSafe("DB::table('users')->where('id', 1)->delete(); $code");
+
+        $this->assertStringContainsString('Safe mode blocked this command', $output);
+        $this->assertStringContainsString('Your database changes were undone', $output);
+        $this->assertUsers(3);
+    }
+
+    public function test_temporary_tables_still_work_on_mysql(): void
+    {
+        $this->skipUnlessMySql();
+
+        $output = $this->tinkerSafe("DB::statement('create temporary table t (id int)'); DB::table('t')->insert(['id' => 1]);".
+            "echo 'rows: '.DB::table('t')->count(); DB::statement('drop temporary table t');");
+
+        $this->assertStringContainsString('rows: 1', $output);
+        $this->assertStringContainsString('Your database changes were undone', $output);
+    }
+
+    public function test_changes_after_a_raw_commit_on_mysql_are_undone(): void
+    {
+        $this->skipUnlessMySql();
+
+        $output = $this->tinkerSafe("DB::table('users')->where('id', 1)->delete(); DB::statement('COMMIT');".
             "DB::table('users')->where('id', 2)->delete();");
 
         $this->assertStringContainsString('may be saved for good', $output);
@@ -180,6 +213,13 @@ class SafeTinkerTest extends TestCase
 
         $this->assertSame('Hello', $config->getStartupMessage());
         $this->assertFalse($config->usePcntl());
+    }
+
+    private function skipUnlessMySql(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'])) {
+            $this->markTestSkipped('Only MySQL and MariaDB save some commands at once.');
+        }
     }
 
     private function tinkerSafe(string $code): string

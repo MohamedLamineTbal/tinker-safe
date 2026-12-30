@@ -87,8 +87,10 @@ class SafeTinkerCommand extends TinkerCommand
 
     private function beginTransaction(Connection $connection): void
     {
-        // MySQL ends the transaction when a table is changed. Without autocommit, the next query starts a new one.
         if ($connection instanceof MySqlConnection) {
+            $connection->beforeExecuting($this->blockCommandsSavedAtOnce(...));
+
+            // If something still ends the transaction early, the next query then starts a new one.
             $connection->getPdo()->exec('SET autocommit = 0');
         }
 
@@ -96,6 +98,16 @@ class SafeTinkerCommand extends TinkerCommand
 
         // The savepoint disappears if anything ends the transaction early, which undoChanges() can then detect.
         $connection->getPdo()->exec($connection->getQueryGrammar()->compileSavepoint(self::SAVEPOINT));
+    }
+
+    /**
+     * MySQL saves these commands at once, together with every change made before them.
+     */
+    private function blockCommandsSavedAtOnce(string $query): void
+    {
+        if ($this->isOn && preg_match('/^\s*(alter|create|drop|rename|truncate)\b(?!\s+temporary\b)/i', $query)) {
+            throw new RuntimeException('Safe mode blocked this command, because MySQL and MariaDB save it at once and it cannot be undone.');
+        }
     }
 
     private function undoChanges(): void
@@ -117,7 +129,7 @@ class SafeTinkerCommand extends TinkerCommand
 
         $this->components->error(
             "Some changes on [{$notUndone->join(', ')}] may be saved for good. ".
-            'Something ended the transaction early, such as a table change on MySQL or a raw COMMIT.'
+            'Something ended the transaction early, such as a raw COMMIT.'
         );
     }
 

@@ -39,6 +39,8 @@ INFO  Safe mode is off. Your database changes were undone.
 - It works with every database connection your app uses, and with `--execute`.
 - Code that uses `DB::transaction()` works, and is undone too.
 - `DB::commit()` is blocked, because it would save your changes for good.
+- On MySQL and MariaDB, `truncate()` and table changes, such as adding a column, are blocked. These databases save them at
+  once, so they could not be undone.
 - `php artisan tinker` still works as before and saves your changes.
 
 ## What it cannot undo
@@ -47,11 +49,10 @@ Only database changes are undone. These are not:
 
 - Sent emails, files and calls to other services.
 - Queued jobs and cache, unless your app keeps them in the database.
-- Table changes on MySQL and MariaDB, such as adding a column. They are saved at once, together with every change you
-  made before them.
-- Changes saved by a raw SQL `COMMIT`, and the changes you make after it on SQLite and PostgreSQL.
+- Changes saved by raw SQL that ends the transaction, such as `COMMIT`. On SQLite and PostgreSQL, the changes you make
+  after it are saved too.
 
-In the last two cases, you get an error on exit that says some changes may be saved for good.
+In the last case, you get an error on exit that says some changes may be saved for good.
 
 ## On a live site
 
