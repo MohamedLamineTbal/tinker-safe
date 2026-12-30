@@ -71,7 +71,7 @@ Change as little as possible and exit within seconds. For anything bigger, use a
 - A PHP fatal error or `dd()` closes Tinker. Your changes are still undone.
 - If you press Ctrl+C while Tinker waits for you to type, your changes are undone but you don't get the message.
 - It is tested with SQLite, MySQL 8.4, MariaDB 11.8, PostgreSQL 16 and SQL Server 2022. On Windows, it is only tested
-  with SQLite, and not by typing in Tinker. It is not tested on a real live site yet.
+  with SQLite. Ctrl+D does not close Tinker there, so type `exit`. It is not tested on a real live site yet.
 
 ## License
 
