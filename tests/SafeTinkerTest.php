@@ -162,7 +162,10 @@ class SafeTinkerTest extends TestCase
         Artisan::call('tinker', ['--execute' => "DB::table('users')->where('id', 2)->delete(); DB::beginTransaction(); DB::commit();"]);
 
         $this->assertStringNotContainsString('Safe mode', Artisan::output());
-        $this->assertSame([1, 3], DB::table('users')->orderBy('id')->pluck('id')->all());
+
+        // SQL Server returns the ids as text.
+        $ids = DB::table('users')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id);
+        $this->assertSame([1, 3], $ids->all());
     }
 
     public function test_the_users_own_psysh_settings_are_kept_without_process_copies(): void
